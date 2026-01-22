@@ -1,0 +1,16 @@
+{
+  "name": "legacy-bridge",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "ingest": "node ingestion/runIngestion.js",
+    "start": "node backend/server.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.6.1",
+    "express": "^4.19.2",
+    "pg": "^8.11.3",
+    "xml2js": "^0.6.2"
+  }
+}
