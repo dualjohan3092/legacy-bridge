@@ -1,36 +1,74 @@
-# Legacy Bridge -- Solutions Engineer Take-Home Challenge
+# Legacy Bridge – Solutions Engineer Take-Home Challenge
+
+## Repository
+
+This project is hosted on GitHub.
+
+```bash
+git clone https://github.com/dualjohan3092/legacy-bridge.git
+cd legacy-bridge
+```
+
+---
 
 ## Overview
 
-This project implements a **middleware integration** that bridges a
-legacy financial system and a modern analytics dashboard.
+This project implements a **middleware integration** that bridges a legacy financial system and a modern analytics dashboard.
 
-The solution ingests **raw XML transaction data**, cleans and normalizes
-it, stores it in a **relational PostgreSQL database**, applies a
-**configurable rule engine** to categorize transactions, and exposes the
-processed data via an **API** consumed by a simple frontend.
+The solution ingests **raw XML transaction data**, cleans and normalizes it, stores it in a **relational PostgreSQL database**, applies a **configurable rule engine** to categorize transactions, and exposes the processed data via an **API** consumed by a simple frontend.
 
-The focus of this implementation is **clean data flow, extensibility,
-and separation of concerns**, rather than UI styling.
+The focus of this implementation is **clean data flow, extensibility, resilience to messy data, and separation of concerns**, rather than UI styling.
 
-------------------------------------------------------------------------
+---
 
 ## Architecture
 
-Legacy XML\
-→ Ingestion Layer (Node.js)\
-→ Normalization + Rule Engine\
-→ PostgreSQL (Normalized Schema)\
-→ REST API (Express)\
-→ Frontend (HTML + JS)
+```
+Legacy XML
+   ↓
+Ingestion Layer (Node.js)
+   ↓
+Normalization + Rule Engine
+   ↓
+PostgreSQL (Dockerized)
+   ↓
+REST API (Express)
+   ↓
+Frontend (HTML + JS)
+```
 
-------------------------------------------------------------------------
+---
+
+## Project Structure
+
+```
+legacy-bridge/
+├── backend/
+│   └── server.js
+├── ingestion/
+│   └── runIngestion.js
+├── rules/
+│   └── categorize.js
+├── db/
+│   ├── client.js
+│   └── schema.sql
+├── frontend/
+│   ├── index.html
+│   └── app.js
+├── Dockerfile
+├── docker-compose.yml
+├── .env
+├── .dockerignore
+└── README.md
+```
+
+---
 
 ## Database Schema
 
 ### Merchants
 
-``` sql
+```sql
 CREATE TABLE merchants (
   id SERIAL PRIMARY KEY,
   name TEXT UNIQUE NOT NULL
@@ -39,7 +77,7 @@ CREATE TABLE merchants (
 
 ### Transactions
 
-``` sql
+```sql
 CREATE TABLE transactions (
   id SERIAL PRIMARY KEY,
   txn_external_id TEXT UNIQUE NOT NULL,
@@ -52,14 +90,13 @@ CREATE TABLE transactions (
 );
 ```
 
-------------------------------------------------------------------------
+---
 
 ## Rule Engine (Configurable Categorization)
 
-The categorization logic is implemented as a rule-based engine defined
-as data.
+Categorization is implemented using a **rule-based engine** defined as configuration.
 
-``` js
+```js
 export const rules = [
   { category: "eCommerce", keywords: ["AMZN", "EBAY"] },
   { category: "Transport & Food", keywords: ["STARBUCKS", "UBER"] }
@@ -68,63 +105,90 @@ export const rules = [
 
 Rules can be extended without modifying ingestion logic.
 
-------------------------------------------------------------------------
+---
 
-## API Endpoints
+## API
 
-### Get Transactions
+### Endpoints
 
-    GET /transactions
-    GET /transactions?category=eCommerce
-    GET /transactions?category=Transport%20%26%20Food
+```
+GET /transactions
+GET /transactions?category=eCommerce
+GET /transactions?category=Transport%20%26%20Food
+```
 
-Supports robust filtering and real-world messy data.
-
-------------------------------------------------------------------------
+---
 
 ## Frontend
 
--   Plain HTML + JavaScript
--   Data-driven table and filters
--   Categories automatically adapt to backend rules
+- Plain HTML + JavaScript
+- Displays transactions and calculated categories
+- Category filter is data-driven
 
-------------------------------------------------------------------------
+---
 
-## How to Run (WSL / Linux)
+## Environment Variables
 
-``` bash
-npm install
-sudo systemctl start postgresql
-node ingestion/runIngestion.js
-node backend/server.js
-cd frontend && npx serve .
+All configuration is managed through environment variables.
+
+```env
+DB_HOST=localhost
+DB_PORT=5432
+DB_USER=legacy_user
+DB_PASSWORD=legacy_password
+DB_NAME=legacy_bridge
+API_PORT=3001
 ```
 
-Open:
+---
 
-    http://localhost:3000
+## Running the Project with Docker (Recommended)
 
-------------------------------------------------------------------------
+### 1. Build and start services
 
-## Error Handling
+```bash
+docker compose up --build
+```
 
--   XML validation
--   Graceful ingestion failures
--   Logging-ready architecture
+### 2. Create database schema (first run only)
 
-------------------------------------------------------------------------
+```bash
+docker compose exec db psql -U legacy_user -d legacy_bridge
+```
 
-## Improvements
+Run the schema SQL.
 
--   Tests
--   Pagination
--   Docker
--   Auth
--   Monitoring
+### 3. Run ingestion
 
-------------------------------------------------------------------------
+```bash
+docker compose exec backend node ingestion/runIngestion.js
+```
+
+Expected output:
+```
+Ingestion completed
+```
+
+---
+
+### 4. Access the application
+
+- Frontend: http://localhost:3000
+- API: http://localhost:3001/transactions
+
+---
+
+## Error Handling & Resilience
+
+- Graceful XML parsing and normalization
+- Robust backend filtering (handles casing, whitespace, special characters)
+- Docker restart policies for service recovery
+
+---
 
 ## Final Notes
 
-This solution demonstrates a real-world **Solutions Engineer mindset**:
-clean architecture, extensibility, and resilience to legacy data.
+The entire stack is **fully containerized**, configurable via environment variables, and deployable with a single command.
+
+This implementation reflects real-world **Solutions Engineer responsibilities**:
+bridging legacy systems, handling messy data, and delivering extensible, explainable solutions.
